@@ -9,7 +9,7 @@ Ollama v0.40.14, llama.cpp b11963, oneAPI 2026.2.
 |---|---|---|---|
 | 1 | `sycl-ls`: *No platforms found*, Ollama runs on CPU | oneAPI runtime image does not register `libumf.so.1` with the dynamic linker | **fixed** in the image |
 | 2 | `offloaded 0/66 layers to GPU`, `ollama ps` shows `99%/1% CPU/GPU` | Level Zero Sysman reports the host's *MemFree* as free iGPU memory | **fixed** (`GGML_SYCL_GET_MEM_API=1`) |
-| 3 | Models > 4 GB answer `GGGGGGGG…` or loop, Ollama aborts with *token repeat limit reached* | AOT (`arl-h`) kernels built without >4 GB buffer support | **fixed** (patch, verified on Arc 140T); fixed upstream in llama.cpp `dcbff21`, patch stays until Ollama pins it |
+| 3 | Models > 4 GB answer `GGGGGGGG…` or loop, Ollama aborts with *token repeat limit reached* | AOT (`arl-h`) kernels built without >4 GB buffer support | **fixed** (verified on Arc 140T); fixed upstream in llama.cpp `dcbff21`, included in Ollama ≥ v0.40.18 (llama.cpp `b12651`) |
 | 4 | `test-backend-ops`: 2 × `FLASH_ATTN_EXT` fail (`hsk=256`) | SYCL flash attention, head size 256 | open, upstream |
 | 5 | `test-backend-ops`: 2 × `MUL_MAT` fail (`bf16`, permuted `src0`) | SYCL BF16 mat-mul on non-contiguous weights | open, upstream |
 | 6 | Qwen3.8 27B answers take minutes | dense 27B model + long *thinking* phase on an iGPU | expected, see below |
@@ -74,23 +74,17 @@ exact gpt-oss shapes) passed, and the JIT image produced correct output.
 
 **Fix**
 - `latest` (JIT) was never affected.
-- `patches/llama.cpp/900-sycl-aot-4gb-buffers.patch` passes the same option to `ocloc`
-  (`-options -ze-intel-greater-than-4GB-buffer-required`). Verified: with the patched
-  AOT image, `gpt-oss:20b` gives a correct answer on an Arc 140T, where the unpatched
-  AOT image printed only `GGGG…`. `latest-arl-h` is built with it.
+- Until Ollama v0.40.17, `patches/llama.cpp/900-sycl-aot-4gb-buffers.patch` passed the
+  same option to `ocloc` (`-options -ze-intel-greater-than-4GB-buffer-required`).
+  Verified: with the patched AOT image, `gpt-oss:20b` gives a correct answer on an
+  Arc 140T, where the unpatched AOT image printed only `GGGG…`.
 - Upstream report: [ggml-org/llama.cpp#31685](https://github.com/ggml-org/llama.cpp/issues/31685)
   (notes: [`docs/upstream/llama.cpp-sycl-aot-4gb.md`](upstream/llama.cpp-sycl-aot-4gb.md)).
 - Upstream fix: [ggml-org/llama.cpp#31873](https://github.com/ggml-org/llama.cpp/pull/31873),
-  **merged 2026-11-12** into `master` (`dcbff21`). When it was reviewed, its `CMakeLists.txt`
-  change was identical to our patch; the merged PR also carries further SYCL build changes
-  (no-XMX build), so the first build against a llama.cpp with `dcbff21` shows which of the
-  two cases below applies. The patch stays until Ollama pins such a build. Ollama's patch step
-  (`cmake/apply-git-patches.cmake`) skips a patch that is already applied
-  (`git apply --reverse --check`), so builds keep working once Ollama pins a llama.cpp
-  with the fix; the build log then shows *"900-sycl-aot-4gb-buffers.patch already
-  applied, skipping"* and the patch can be deleted. If upstream merges a different
-  form of the fix, the patch no longer applies and the build fails loudly (the scheduled
-  build opens an issue) instead of silently shipping kernels without the fix.
+  **merged 2026-11-12** into `master` (`dcbff21`). Ollama v0.40.18 pins llama.cpp
+  `b12651`, which contains the fix, so the local patch was dropped. Builds pinned to
+  v0.40.17 or older still need it for AOT images; use the published images or take the
+  patch from git history.
 
 ## 4. Flash attention with head size 256
 

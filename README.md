@@ -112,14 +112,12 @@ The same images are also on Docker Hub: [`dosperado74/ollarc-intel`](https://hub
 with identical tags (`docker pull dosperado74/ollarc-intel:latest-arl-h`). In `docker-compose.yml`, set
 `OLLARC_IMAGE=dosperado74/ollarc-intel` in `.env` to pull from there.
 
-> **AOT and models above 4 GB.** Upstream llama.cpp builds AOT kernels without support
-> for GPU buffers larger than 4 GB, so every model above ~4 GB (gpt-oss, Qwen 27B, …)
-> produced garbage such as `GGGG…` with the first `latest-arl-h` images.
-> [`patches/llama.cpp/900-sycl-aot-4gb-buffers.patch`](patches/llama.cpp/900-sycl-aot-4gb-buffers.patch)
-> fixes the build (verified with gpt-oss:20b on an Arc 140T). If you still get `GGGG…`,
-> run `docker compose pull`. The fix is merged upstream
-> ([ggml-org/llama.cpp#31873](https://github.com/ggml-org/llama.cpp/pull/31873)); the patch is
-> dropped once Ollama ships a llama.cpp that contains it.
+> **AOT and models above 4 GB.** Early upstream llama.cpp built AOT kernels without
+> support for GPU buffers larger than 4 GB, so models above ~4 GB (gpt-oss, Qwen 27B, …)
+> produced garbage such as `GGGG…` with the first `latest-arl-h` images. The fix is
+> merged upstream ([ggml-org/llama.cpp#31873](https://github.com/ggml-org/llama.cpp/pull/31873))
+> and is included in llama.cpp `b12651` (Ollama ≥ v0.40.18), so current images are built
+> with it. If you still get `GGGG…`, run `docker compose pull`.
 > Details: [known-issues.md §3](docs/known-issues.md#3-models-above-4-gb-compute-garbage-with-aot-kernels).
 
 ## How it works
@@ -130,7 +128,8 @@ Ollama ≥ 0.40 runs inference through upstream `llama-server` and loads one ggm
 |---|---|
 | [`0001-build-add-sycl-llama-server-backend`](patches/0001-build-add-sycl-llama-server-backend.patch) | CMake preset + superbuild target, which builds `libggml-sycl.so` with `icpx` |
 | [`0002-discover-recognize-intel-sycl-devices`](patches/0002-discover-recognize-intel-sycl-devices.patch) | GPU discovery: library `SYCL`, iGPU admission, `ONEAPI_DEVICE_SELECTOR`, flash attention, preference over Vulkan |
-| [`llama.cpp/900-sycl-aot-4gb-buffers`](patches/llama.cpp/900-sycl-aot-4gb-buffers.patch) | llama.cpp: >4 GB buffer support for AOT kernels (applied through Ollama's `llama/compat` mechanism) |
+
+Ollama ≥ v0.40.18 pins llama.cpp `b12651`, which already contains the >4 GB AOT fix, so the former `900-*` patch is no longer needed.
 
 The image also fixes two problems of the oneAPI runtime on iGPUs: the missing
 `libumf.so.1` linker path, and free memory reported via Level Zero Sysman, which made
@@ -142,7 +141,7 @@ The patches are small on purpose so they keep applying to new Ollama releases. I
 
 ```bash
 docker build -t ollarc-intel .                                             # current UPSTREAM_VERSION, JIT
-docker build --build-arg OLLAMA_VERSION=v0.40.14 --build-arg LLAMA_CPP_VERSION=b12086 .
+docker build --build-arg OLLAMA_VERSION=v0.40.19 --build-arg LLAMA_CPP_VERSION=b12734 .
 docker build --build-arg SYCL_DEVICE_ARCH=arl-h -t ollarc-intel:arl-h .   # AOT for Arrow Lake-H
 docker build --build-arg SYCL_DEVICE_ARCH=acm-g10,acm-g11 -t ollarc-intel:dg2 .   # AOT for Arc A-series
 docker build --build-arg SYCL_DEVICE_ARCH=bmg-g21 -t ollarc-intel:bmg .   # AOT for Arc B-series

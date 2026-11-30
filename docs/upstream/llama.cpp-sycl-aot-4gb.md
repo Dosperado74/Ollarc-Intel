@@ -3,8 +3,8 @@
 **Reported:** [ggml-org/llama.cpp#31685](https://github.com/ggml-org/llama.cpp/issues/31685).
 **Fixed upstream:** [ggml-org/llama.cpp#31873](https://github.com/ggml-org/llama.cpp/pull/31873),
 merged 2026-11-12 into `master` as `dcbff21`.
-Once Ollama pins a llama.cpp build that contains `dcbff21`,
-`patches/llama.cpp/900-sycl-aot-4gb-buffers.patch` can be dropped
+Ollama v0.40.18 pins llama.cpp `b12651`, which contains the fix, so
+`patches/llama.cpp/900-sycl-aot-4gb-buffers.patch` has been dropped
 (see [known-issues.md §3](../known-issues.md#3-models-above-4-gb-compute-garbage-with-aot-kernels)).
 
 Ready to post at <https://github.com/ggml-org/llama.cpp/issues/new>.
@@ -74,9 +74,9 @@ Pass the same option to `ocloc` for AOT builds:
 
 in both `target_compile_options` and `target_link_options` of the
 `if (GGML_SYCL_DEVICE_ARCH)` block. **Verified:** with this change the AOT (`arl-h`)
-build gives a correct answer for gpt-oss-20b on the Arc 140T. The patch still applies to
-v0.9.0 (b12110), where the `Skipping …` branch is unchanged. Full patch:
-<https://github.com/Dosperado74/ollarc-intel/blob/main/patches/llama.cpp/900-sycl-aot-4gb-buffers.patch>
+build gives a correct answer for gpt-oss-20b on the Arc 140T. At the time, the patch still
+applied to v0.9.0 (b12110), where the `Skipping …` branch is unchanged. It has since been
+removed because llama.cpp `b12651` contains the upstream fix.
 
 ### Relevant log output
 
