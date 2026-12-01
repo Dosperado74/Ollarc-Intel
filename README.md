@@ -118,8 +118,9 @@ with identical tags (`docker pull dosperado74/ollarc-intel:latest-arl-h`). In `d
 > [`patches/llama.cpp/900-sycl-aot-4gb-buffers.patch`](patches/llama.cpp/900-sycl-aot-4gb-buffers.patch)
 > fixes the build (verified with gpt-oss:20b on an Arc 140T). If you still get `GGGG…`,
 > run `docker compose pull`. The fix is merged upstream
-> ([ggml-org/llama.cpp#31873](https://github.com/ggml-org/llama.cpp/pull/31873)); the patch is
-> dropped once Ollama ships a llama.cpp that contains it.
+> ([ggml-org/llama.cpp#31873](https://github.com/ggml-org/llama.cpp/pull/31873), llama.cpp b12320).
+> Since Ollama v0.40.18 the pinned llama.cpp contains it, so the build skips the patch
+> automatically; it is only applied for older llama.cpp builds.
 > Details: [known-issues.md §3](docs/known-issues.md#3-models-above-4-gb-compute-garbage-with-aot-kernels).
 
 ## How it works
@@ -130,7 +131,7 @@ Ollama ≥ 0.40 runs inference through upstream `llama-server` and loads one ggm
 |---|---|
 | [`0001-build-add-sycl-llama-server-backend`](patches/0001-build-add-sycl-llama-server-backend.patch) | CMake preset + superbuild target, which builds `libggml-sycl.so` with `icpx` |
 | [`0002-discover-recognize-intel-sycl-devices`](patches/0002-discover-recognize-intel-sycl-devices.patch) | GPU discovery: library `SYCL`, iGPU admission, `ONEAPI_DEVICE_SELECTOR`, flash attention, preference over Vulkan |
-| [`llama.cpp/900-sycl-aot-4gb-buffers`](patches/llama.cpp/900-sycl-aot-4gb-buffers.patch) | llama.cpp: >4 GB buffer support for AOT kernels (applied through Ollama's `llama/compat` mechanism) |
+| [`llama.cpp/900-sycl-aot-4gb-buffers`](patches/llama.cpp/900-sycl-aot-4gb-buffers.patch) | llama.cpp: >4 GB buffer support for AOT kernels (applied through Ollama's `llama/compat` mechanism, only for llama.cpp before b12320, which contains the fix) |
 
 The image also fixes two problems of the oneAPI runtime on iGPUs: the missing
 `libumf.so.1` linker path, and free memory reported via Level Zero Sysman, which made

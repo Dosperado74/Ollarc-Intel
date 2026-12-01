@@ -2,9 +2,9 @@
 
 **Reported:** [ggml-org/llama.cpp#31685](https://github.com/ggml-org/llama.cpp/issues/31685).
 **Fixed upstream:** [ggml-org/llama.cpp#31873](https://github.com/ggml-org/llama.cpp/pull/31873),
-merged 2026-11-12 into `master` as `dcbff21`.
-Once Ollama pins a llama.cpp build that contains `dcbff21`,
-`patches/llama.cpp/900-sycl-aot-4gb-buffers.patch` can be dropped
+merged 2026-11-12 into `master` as `dcbff21`, first release b12320.
+Ollama v0.40.18 pins b12651 (v0.40.19: b12734), so the Dockerfile skips
+`patches/llama.cpp/900-sycl-aot-4gb-buffers.patch` for llama.cpp b12320 and newer
 (see [known-issues.md §3](../known-issues.md#3-models-above-4-gb-compute-garbage-with-aot-kernels)).
 
 Ready to post at <https://github.com/ggml-org/llama.cpp/issues/new>.

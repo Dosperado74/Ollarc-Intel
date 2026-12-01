@@ -9,7 +9,7 @@ Ollama v0.40.14, llama.cpp b11963, oneAPI 2026.2.
 |---|---|---|---|
 | 1 | `sycl-ls`: *No platforms found*, Ollama runs on CPU | oneAPI runtime image does not register `libumf.so.1` with the dynamic linker | **fixed** in the image |
 | 2 | `offloaded 0/66 layers to GPU`, `ollama ps` shows `99%/1% CPU/GPU` | Level Zero Sysman reports the host's *MemFree* as free iGPU memory | **fixed** (`GGML_SYCL_GET_MEM_API=1`) |
-| 3 | Models > 4 GB answer `GGGGGGGG…` or loop, Ollama aborts with *token repeat limit reached* | AOT (`arl-h`) kernels built without >4 GB buffer support | **fixed** (patch, verified on Arc 140T); fixed upstream in llama.cpp `dcbff21`, patch stays until Ollama pins it |
+| 3 | Models > 4 GB answer `GGGGGGGG…` or loop, Ollama aborts with *token repeat limit reached* | AOT (`arl-h`) kernels built without >4 GB buffer support | **fixed** (patch, verified on Arc 140T); fixed upstream in llama.cpp `dcbff21` (b12320, pinned since Ollama v0.40.18); the build skips the patch from there on |
 | 4 | `test-backend-ops`: 2 × `FLASH_ATTN_EXT` fail (`hsk=256`) | SYCL flash attention, head size 256 | open, upstream |
 | 5 | `test-backend-ops`: 2 × `MUL_MAT` fail (`bf16`, permuted `src0`) | SYCL BF16 mat-mul on non-contiguous weights | open, upstream |
 | 6 | Qwen3.8 27B answers take minutes | dense 27B model + long *thinking* phase on an iGPU | expected, see below |
