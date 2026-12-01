@@ -3,15 +3,14 @@
 # ollarc-intel — upstream Ollama + llama.cpp SYCL backend for Intel GPUs
 #
 #   docker build -t ollarc-intel .
-#   docker build --build-arg OLLAMA_VERSION=v0.40.14 -t ollarc-intel:0.40.14 .
+#   docker build --build-arg OLLAMA_VERSION=v0.40.19 -t ollarc-intel:0.40.19 .
 #
 # OLLAMA_VERSION    upstream git tag of github.com/ollama/ollama (default: see UPSTREAM_VERSION)
-# LLAMA_CPP_VERSION empty = the llama.cpp build Ollama pins; e.g. b12086 for a newer SYCL backend
+# LLAMA_CPP_VERSION empty = the llama.cpp build Ollama pins; e.g. b12734 for a newer SYCL backend
 # SYCL_DEVICE_ARCH empty = JIT (default, works on every Intel GPU).
 #                  arl-h / mtl-h / lnl-m / ... = ahead-of-time kernels for one GPU family,
 #                  dedicated Arc cards: acm-g10,acm-g11 (A-series) / bmg-g21 (B-series).
-#                  Upstream llama.cpp builds AOT kernels without >4 GB buffer support
-#                  (models above ~4 GB compute garbage); patches/llama.cpp/900-* fixes that.
+#                  llama.cpp b12651+ (Ollama >= v0.40.18) includes the >4 GB AOT fix.
 
 ARG ONEAPI_VERSION=2026.2.0
 ARG UBUNTU_VERSION=26.04
@@ -21,19 +20,23 @@ ARG GO_VERSION=1.26
 # 1) Upstream source + ollarc patches
 #
 FROM alpine/git:latest AS source
-ARG OLLAMA_VERSION=v0.40.14
+ARG OLLAMA_VERSION=v0.40.19
 WORKDIR /src
 RUN git -c advice.detachedHead=false clone --depth 1 --branch "${OLLAMA_VERSION}" \
         https://github.com/ollama/ollama.git ollama
 COPY patches /patches
 # patches/*.patch change Ollama; patches/llama.cpp/*.patch change llama.cpp itself:
-# Ollama applies every llama/compat/*.patch to the fetched llama.cpp in filename order
+# Ollama applies every llama/compat/*.patch to the fetched llama.cpp in filename order.
+# The >4 GB AOT fix is upstream since llama.cpp b12651 (Ollama >= v0.40.18), so the
+# directory is normally empty; keep the copy conditional for older llama.cpp pins.
 RUN cd ollama && for p in /patches/*.patch; do \
         echo "applying ${p}" && git apply --whitespace=nowarn "${p}" || exit 1; \
     done \
-    && cp /patches/llama.cpp/*.patch llama/compat/
+    && if ls /patches/llama.cpp/*.patch >/dev/null 2>&1; then \
+        cp /patches/llama.cpp/*.patch llama/compat/; \
+    fi
 # Optional: build against a newer llama.cpp than the one Ollama pins
-# (e.g. --build-arg LLAMA_CPP_VERSION=b12086). Ollama's compat patch must still apply.
+# (e.g. --build-arg LLAMA_CPP_VERSION=b12734). Ollama's compat patch must still apply.
 ARG LLAMA_CPP_VERSION=
 RUN if [ -n "${LLAMA_CPP_VERSION}" ]; then echo "${LLAMA_CPP_VERSION}" > ollama/LLAMA_CPP_VERSION; fi \
     && echo "llama.cpp: $(cat ollama/LLAMA_CPP_VERSION)"
@@ -76,7 +79,7 @@ RUN --mount=type=cache,target=/root/.ccache \
 # 3) Go build
 #
 FROM golang:${GO_VERSION}-trixie AS gobuild
-ARG OLLAMA_VERSION=v0.40.14
+ARG OLLAMA_VERSION=v0.40.19
 # GOTOOLCHAIN=auto fetches the exact toolchain from go.mod if it is newer
 ENV CGO_ENABLED=1 GOTOOLCHAIN=auto
 WORKDIR /go/src/github.com/ollama/ollama
@@ -93,7 +96,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # 4) Runtime: oneAPI runtime libs (SYCL/UR, oneMKL, oneDNN, TBB) + Intel GPU user-space driver
 #
 FROM intel/oneapi-runtime:${ONEAPI_VERSION}-devel-ubuntu${UBUNTU_VERSION}
-ARG OLLAMA_VERSION=v0.40.14
+ARG OLLAMA_VERSION=v0.40.19
 ARG SYCL_DEVICE_ARCH=
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
