@@ -1,3 +1,9 @@
+SYCL: pass -ze-intel-greater-than-4GB-buffer-required to ocloc for AOT builds
+
+Merged upstream as llama.cpp dcbff21, first release b12320. The Dockerfile
+skips this patch when the llama.cpp build is that one or newer:
+ollarc-fixed-upstream: b12320
+
 diff --git a/ggml/src/ggml-sycl/CMakeLists.txt b/ggml/src/ggml-sycl/CMakeLists.txt
 index 71c7673..e626358 100644
 --- a/ggml/src/ggml-sycl/CMakeLists.txt

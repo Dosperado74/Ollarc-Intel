@@ -1,13 +1,13 @@
 diff --git a/cmake/local.cmake b/cmake/local.cmake
-index 9f5eae7..e4826d5 100644
+index 9e8b8e6..ff9db26 100644
 --- a/cmake/local.cmake
 +++ b/cmake/local.cmake
 @@ -7,7 +7,7 @@
  include(ExternalProject)
  
  set(OLLAMA_LLAMA_BACKENDS "" CACHE STRING
--    "Semicolon-separated llama-server GPU backends to build: cuda_v12;cuda_v13;rocm_v7_1;rocm_v7_2;vulkan;cuda_jetpack5;cuda_jetpack6")
-+    "Semicolon-separated llama-server GPU backends to build: cuda_v12;cuda_v13;rocm_v7_1;rocm_v7_2;vulkan;sycl;cuda_jetpack5;cuda_jetpack6")
+-    "Semicolon-separated llama-server GPU backends to build: cuda_v12;cuda_v13;rocm_v7_1;rocm_v7_2;vulkan;cuda_jetpack6")
++    "Semicolon-separated llama-server GPU backends to build: cuda_v12;cuda_v13;rocm_v7_1;rocm_v7_2;vulkan;sycl;cuda_jetpack6")
  set(_ollama_mlx_backends_doc "Semicolon-separated MLX backends to build: cuda_v13;metal_v3;metal_v4")
  set(OLLAMA_VERSION "0.0.0" CACHE STRING "Ollama version embedded in the local Go binary")
  set(OLLAMA_GO_EXTRA_LDFLAGS "" CACHE STRING "Additional flags for the Ollama Go linker")
@@ -25,14 +25,14 @@ index 9f5eae7..e4826d5 100644
 +                RUNNER_DIR sycl
 +                TARGETS ggml-sycl)
 +            list(APPEND _backend_targets ollama-llama-server-sycl)
-         elseif(_backend STREQUAL "cuda_jetpack5")
+         elseif(_backend STREQUAL "cuda_jetpack6")
              if(CMAKE_CUDA_ARCHITECTURES)
-                 set(_cuda_preset llama_cuda_jetpack5_user_arch)
+                 set(_cuda_preset llama_cuda_jetpack6_user_arch)
 diff --git a/llama/server/CMakePresets.json b/llama/server/CMakePresets.json
-index a8eb5a1..9b33b4a 100644
+index 7bdf4ae..68d765c 100644
 --- a/llama/server/CMakePresets.json
 +++ b/llama/server/CMakePresets.json
-@@ -230,6 +230,20 @@
+@@ -207,6 +207,20 @@
          "OLLAMA_RUNNER_DIR": "vulkan",
          "OLLAMA_GPU_BACKEND": "vulkan"
        }
@@ -53,7 +53,7 @@ index a8eb5a1..9b33b4a 100644
      }
    ],
    "buildPresets": [
-@@ -332,6 +346,11 @@
+@@ -299,6 +313,11 @@
        "name": "vulkan",
        "configurePreset": "vulkan",
        "targets": ["ggml-vulkan"]

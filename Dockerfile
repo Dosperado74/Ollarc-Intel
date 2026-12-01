@@ -10,8 +10,9 @@
 # SYCL_DEVICE_ARCH empty = JIT (default, works on every Intel GPU).
 #                  arl-h / mtl-h / lnl-m / ... = ahead-of-time kernels for one GPU family,
 #                  dedicated Arc cards: acm-g10,acm-g11 (A-series) / bmg-g21 (B-series).
-#                  Upstream llama.cpp builds AOT kernels without >4 GB buffer support
-#                  (models above ~4 GB compute garbage); patches/llama.cpp/900-* fixes that.
+#                  llama.cpp before b12320 builds AOT kernels without >4 GB buffer support
+#                  (models above ~4 GB compute garbage); patches/llama.cpp/900-* fixes that
+#                  and is skipped automatically for b12320 and newer (Ollama >= v0.40.18).
 
 ARG ONEAPI_VERSION=2026.2.0
 ARG UBUNTU_VERSION=26.04
@@ -26,17 +27,28 @@ WORKDIR /src
 RUN git -c advice.detachedHead=false clone --depth 1 --branch "${OLLAMA_VERSION}" \
         https://github.com/ollama/ollama.git ollama
 COPY patches /patches
-# patches/*.patch change Ollama; patches/llama.cpp/*.patch change llama.cpp itself:
-# Ollama applies every llama/compat/*.patch to the fetched llama.cpp in filename order
+# patches/*.patch change Ollama
 RUN cd ollama && for p in /patches/*.patch; do \
         echo "applying ${p}" && git apply --whitespace=nowarn "${p}" || exit 1; \
-    done \
-    && cp /patches/llama.cpp/*.patch llama/compat/
+    done
 # Optional: build against a newer llama.cpp than the one Ollama pins
 # (e.g. --build-arg LLAMA_CPP_VERSION=b12086). Ollama's compat patch must still apply.
 ARG LLAMA_CPP_VERSION=
+# patches/llama.cpp/*.patch change llama.cpp itself: Ollama applies every
+# llama/compat/*.patch to the fetched llama.cpp in filename order. A patch with an
+# "ollarc-fixed-upstream: bNNNNN" line is skipped for llama.cpp builds >= bNNNNN.
 RUN if [ -n "${LLAMA_CPP_VERSION}" ]; then echo "${LLAMA_CPP_VERSION}" > ollama/LLAMA_CPP_VERSION; fi \
-    && echo "llama.cpp: $(cat ollama/LLAMA_CPP_VERSION)"
+    && v="$(tr -d '[:space:]' < ollama/LLAMA_CPP_VERSION)" && echo "llama.cpp: ${v}" \
+    && n="$(echo "${v}" | sed -n 's/^b\([0-9][0-9]*\)$/\1/p')" \
+    && for p in /patches/llama.cpp/*.patch; do \
+        [ -e "${p}" ] || continue; \
+        fixed="$(sed -n 's/^ollarc-fixed-upstream: *b\([0-9][0-9]*\).*/\1/p' "${p}" | head -n1)"; \
+        if [ -n "${fixed}" ] && [ -n "${n}" ] && [ "${n}" -ge "${fixed}" ]; then \
+            echo "skipping ${p} (in llama.cpp since b${fixed})"; \
+        else \
+            echo "adding ${p}" && cp "${p}" ollama/llama/compat/; \
+        fi; \
+    done
 
 #
 # 2) Native build: CPU llama-server (gcc) + SYCL ggml backend (icpx)
