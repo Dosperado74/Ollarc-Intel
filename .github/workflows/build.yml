@@ -1,7 +1,8 @@
 name: build
 
 # Builds ghcr.io/<owner>/ollarc-intel for the newest upstream Ollama release.
-# - daily: only if no image exists yet for the newest upstream tag
+# - every 4 hours: only if no image exists yet for the newest upstream tag
+#   (a run that finds the image already built stops after a few seconds)
 # - push to main / manual: always (manual run can pin a version)
 # Optional Docker Hub mirror: set the repository secrets DOCKERHUB_USERNAME and
 # DOCKERHUB_TOKEN (Docker Hub personal access token, Read & Write; Read, Write & Delete
@@ -9,7 +10,7 @@ name: build
 
 on:
   schedule:
-    - cron: "17 4 * * *"
+    - cron: "17 */4 * * *"
   push:
     branches: [main]
     paths:
@@ -138,7 +139,7 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.cache }}
           cache-to: type=gha,mode=max,scope=${{ matrix.cache }}
 
-  # Copies the finished GHCR images 1:1 to Docker Hub (no second build). Runs daily even
+  # Copies the finished GHCR images 1:1 to Docker Hub (no second build). Runs on every schedule even
   # when nothing was built, so tags missing on Docker Hub are filled in and the overview stays current.
   dockerhub:
     needs: [resolve, image]
