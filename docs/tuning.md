@@ -29,7 +29,7 @@ Other Intel GPU setups set these; ollarc-intel does not, on purpose. Try them wi
 
 | Variable | Why not |
 |---|---|
-| `SYCL_CACHE_PERSISTENT=1` | only shortens the first model load (kernel JIT), not inference. llama.cpp [advises against it](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/SYCL.md): cached kernels of an older SYCL binary mixed with a newer one can crash, and the images update daily. The AOT images (`latest-arl-h`, `-dg2`, `-bmg`) solve the same problem without a cache |
+| `SYCL_CACHE_PERSISTENT=1` | only shortens the first model load (kernel JIT), not inference. llama.cpp [advises against it](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/SYCL.md): cached kernels of an older SYCL binary mixed with a newer one can crash, and the images follow every upstream release within hours. The AOT images (`latest-arl-h`, `-dg2`, `-bmg`) solve the same problem without a cache |
 | `UR_L0_USE_IMMEDIATE_COMMANDLISTS=1` | Intel switched immediate command lists **off** on Meteor Lake / Arrow Lake under Linux "due to driver limitations" ([intel/llvm#19950](https://github.com/intel/llvm/pull/19950)); forcing them on risks hangs or wrong output for an expected gain of at most a few percent (not measured; token generation is memory-bandwidth bound). Arc A-series already uses them, Arc B-series and Lunar Lake always do |
 
 ## Choosing models
